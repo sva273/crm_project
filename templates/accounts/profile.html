@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - CRM System{% endblock %}
+
+{% block content %}
+<h1>My Profile</h1>
+
+<div class="card">
+    <div class="card-body">
+        <p><strong>User:</strong> {{ profile.user.username }}</p>
+        <p><strong>Email:</strong> {{ profile.user.email|default:"Not specified" }}</p>
+        <p><strong>Role:</strong> <span class="badge bg-info">{{ profile.get_role_display }}</span></p>
+        <p><strong>Registration Date:</strong> {{ profile.created_at|date:"d.m.Y H:i" }}</p>
+    </div>
+</div>
+{% endblock %}
+

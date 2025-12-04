@@ -1,0 +1,411 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - CRM System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .metric-card {
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+    }
+    
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1));
+    }
+    
+    .metric-icon {
+        font-size: 2.5rem;
+        opacity: 0.8;
+        margin-bottom: 10px;
+    }
+    
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+    
+    .metric-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .chart-card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .chart-card:hover {
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+    }
+    
+    .stage-item {
+        transition: all 0.2s ease;
+        border-radius: 8px;
+        border: none;
+        margin-bottom: 8px;
+    }
+    
+    .stage-item:hover {
+        background-color: #f8f9fa;
+        transform: translateX(5px);
+    }
+    
+    .task-item {
+        border-left: 4px solid #007bff;
+        transition: all 0.2s ease;
+        border-radius: 8px;
+        margin-bottom: 8px;
+    }
+    
+    .task-item:hover {
+        background-color: #f8f9fa;
+        border-left-width: 6px;
+    }
+    
+    .task-urgent {
+        border-left-color: #dc3545;
+    }
+    
+    .task-warning {
+        border-left-color: #ffc107;
+    }
+    
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .badge-custom {
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+    
+    .badge-custom:hover {
+        transform: scale(1.1);
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #6c757d;
+    }
+    
+    .empty-state-icon {
+        font-size: 4rem;
+        opacity: 0.3;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="mb-2">📊 Dashboard</h1>
+            <p class="mb-0 opacity-75">Overview of your CRM system</p>
+        </div>
+        <div class="text-end">
+            <p class="mb-0"><small>Welcome, {{ user.get_full_name|default:user.username }}!</small></p>
+            <p class="mb-0"><small>{{ "now"|date:"d F Y, H:i" }}</small></p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-3">
+        <a href="{% url 'crm:clients_list' %}?status=new" class="text-decoration-none">
+            <div class="card metric-card text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card-body text-center">
+                    <div class="metric-icon">👥</div>
+                    <div class="metric-value">{{ new_clients_count }}</div>
+                    <div class="metric-label">New Clients</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'crm:clients_list' %}" class="text-decoration-none">
+            <div class="card metric-card text-white" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <div class="card-body text-center">
+                    <div class="metric-icon">🏢</div>
+                    <div class="metric-value">{{ total_clients }}</div>
+                    <div class="metric-label">Total Clients</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'crm:deals_kanban' %}" class="text-decoration-none">
+            <div class="card metric-card text-white" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <div class="card-body text-center">
+                    <div class="metric-icon">💼</div>
+                    <div class="metric-value">{{ total_deals }}</div>
+                    <div class="metric-label">Total Deals</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'crm:tasks_calendar' %}" class="text-decoration-none">
+            <div class="card metric-card text-white" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                <div class="card-body text-center">
+                    <div class="metric-icon">✅</div>
+                    <div class="metric-value">{{ total_tasks }}</div>
+                    <div class="metric-label">Active Tasks</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <div class="col-md-6">
+        <div class="card chart-card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center border-0 pb-0">
+                <h5 class="mb-0 fw-bold">📈 Deals by Stage</h5>
+                <a href="{% url 'crm:deals_kanban' %}" class="btn btn-sm btn-outline-primary">All Deals →</a>
+            </div>
+            <div class="card-body">
+                {% if deals_stage_data %}
+                    <div style="height: 250px; position: relative;">
+                        <canvas id="dealsChart"></canvas>
+                    </div>
+                    <div class="mt-3">
+                        {% for stage_key, stage_info in deals_stage_data.items %}
+                            {% if stage_info.count > 0 %}
+                                <div class="stage-item p-2 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="fw-semibold">{{ stage_info.name }}</span>
+                                    </div>
+                                    <a href="{% url 'crm:deals_kanban' %}?stage={{ stage_key }}" class="badge-custom badge bg-primary text-decoration-none">
+                                        {{ stage_info.count }}
+                                    </a>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📊</div>
+                        <p>No deal data</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card chart-card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center border-0 pb-0">
+                <h5 class="mb-0 fw-bold">📅 Upcoming Tasks</h5>
+                <a href="{% url 'crm:tasks_calendar' %}" class="btn btn-sm btn-outline-primary">All Tasks →</a>
+            </div>
+            <div class="card-body">
+                {% if upcoming_tasks %}
+                    <div class="list-group list-group-flush">
+                        {% for task in upcoming_tasks %}
+                            {% if task.is_urgent %}
+                                <div class="task-item task-urgent p-3">
+                            {% elif task.is_warning %}
+                                <div class="task-item task-warning p-3">
+                            {% else %}
+                                <div class="task-item p-3">
+                            {% endif %}
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1 fw-semibold">{{ task.title }}</h6>
+                                            <small class="text-muted d-block">
+                                                📆 Due: {{ task.due_date|date:"d.m.Y" }}
+                                                {% if task.is_urgent %}
+                                                    <span class="badge bg-danger ms-2">Overdue</span>
+                                                {% elif task.is_warning %}
+                                                    <span class="badge bg-warning ms-2">Soon</span>
+                                                {% endif %}
+                                            </small>
+                                            {% if task.client %}
+                                                <small class="text-muted d-block mt-1">
+                                                    👤 Client: {{ task.client.name }}
+                                                </small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon">✅</div>
+                        <p class="mb-3">No upcoming tasks</p>
+                        <a href="{% url 'crm:task_create' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Create Task
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if sales_data %}
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="card chart-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">💰 Sales Chart (Last 6 Months)</h5>
+            </div>
+            <div class="card-body">
+                <div style="height: 300px; position: relative;">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Deals by stage chart
+        {% if deals_stage_data %}
+        const dealsCtx = document.getElementById('dealsChart');
+        if (dealsCtx) {
+            const stageLabels = [
+                {% for stage_key, stage_info in deals_stage_data.items %}
+                    '{{ stage_info.name }}'{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ];
+            const stageData = [
+                {% for stage_key, stage_info in deals_stage_data.items %}
+                    {{ stage_info.count }}{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ];
+            
+            const dealsData = {
+                labels: stageLabels,
+                datasets: [{
+                    label: 'Number of Deals',
+                    data: stageData,
+                    backgroundColor: [
+                        'rgba(102, 126, 234, 0.8)',
+                        'rgba(118, 75, 162, 0.8)',
+                        'rgba(79, 172, 254, 0.8)',
+                        'rgba(0, 242, 254, 0.8)',
+                        'rgba(250, 112, 154, 0.8)',
+                    ],
+                    borderColor: [
+                        'rgba(102, 126, 234, 1)',
+                        'rgba(118, 75, 162, 1)',
+                        'rgba(79, 172, 254, 1)',
+                        'rgba(0, 242, 254, 1)',
+                        'rgba(250, 112, 154, 1)',
+                    ],
+                    borderWidth: 2
+                }]
+            };
+            
+            new Chart(dealsCtx, {
+                type: 'doughnut',
+                data: dealsData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 1.5,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+        }
+        {% endif %}
+        
+        // Sales chart
+        {% if sales_data %}
+        const salesCtx = document.getElementById('salesChart');
+        if (salesCtx) {
+            const salesLabels = [
+                {% for item in sales_data %}
+                    '{{ item.month }}'{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ];
+            const salesValues = [
+                {% for item in sales_data %}
+                    {{ item.total|default:0 }}{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ];
+            
+            const salesData = {
+                labels: salesLabels,
+                datasets: [{
+                    label: 'Sales Amount (USD)',
+                    data: salesValues,
+                    backgroundColor: 'rgba(79, 172, 254, 0.2)',
+                    borderColor: 'rgba(79, 172, 254, 1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                }]
+            };
+            
+            new Chart(salesCtx, {
+                type: 'line',
+                data: salesData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 3,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return new Intl.NumberFormat('en-US').format(value) + ' $';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        {% endif %}
+    });
+</script>
+{% endblock %}

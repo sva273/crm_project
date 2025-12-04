@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+
+{% block title %}Clients - CRM System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .filter-card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+    
+    .table-card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+    
+    .table {
+        margin-bottom: 0;
+    }
+    
+    .table thead {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    
+    .table thead th {
+        border: none;
+        padding: 1rem;
+        font-weight: 600;
+    }
+    
+    .table tbody tr {
+        transition: all 0.2s ease;
+    }
+    
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+        transform: scale(1.01);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .table tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+    
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    
+    .btn-action {
+        margin: 0 2px;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #6c757d;
+    }
+    
+    .empty-state-icon {
+        font-size: 5rem;
+        opacity: 0.3;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="mb-2">👥 Clients</h1>
+            <p class="mb-0 opacity-75">Client database management</p>
+        </div>
+        {% if user.is_authenticated and user.profile and user.profile.role == 'admin' or user.profile.role == 'manager' %}
+            <a href="{% url 'crm:client_create' %}" class="btn btn-light btn-lg">
+                <i class="bi bi-plus-circle"></i> Create Client
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card filter-card">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ form.manager.label }}</label>
+                {{ form.manager }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ form.status.label }}</label>
+                {{ form.status }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ form.source.label }}</label>
+                {{ form.source }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ form.search.label }}</label>
+                {{ form.search }}
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-funnel"></i> Apply Filters
+                </button>
+                <a href="{% url 'crm:clients_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card table-card">
+    <div class="card-body p-0">
+        {% if clients %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Company</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                            <th>Manager</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for client in clients %}
+                            <tr>
+                                <td>
+                                    <strong>{{ client.name }}</strong>
+                                </td>
+                                <td>{{ client.company|default:"—" }}</td>
+                                <td>
+                                    {% if client.email %}
+                                        <a href="mailto:{{ client.email }}" class="text-decoration-none">
+                                            {{ client.email }}
+                                        </a>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if client.phone %}
+                                        <a href="tel:{{ client.phone }}" class="text-decoration-none">
+                                            {{ client.phone }}
+                                        </a>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if client.status == 'new' %}
+                                        <span class="status-badge bg-primary text-white">{{ client.get_status_display }}</span>
+                                    {% elif client.status == 'in_progress' %}
+                                        <span class="status-badge bg-info text-white">{{ client.get_status_display }}</span>
+                                    {% elif client.status == 'success' %}
+                                        <span class="status-badge bg-success text-white">{{ client.get_status_display }}</span>
+                                    {% else %}
+                                        <span class="status-badge bg-danger text-white">{{ client.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ client.manager.get_full_name|default:client.manager.username|default:"—" }}</td>
+                                <td>
+                                    <a href="{% url 'crm:client_detail' client.pk %}" class="btn btn-sm btn-info btn-action">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                    {% if user.is_authenticated and user.profile and user.profile.role == 'admin' or user.profile.role == 'manager' %}
+                                        <a href="{% url 'crm:client_edit' client.pk %}" class="btn btn-sm btn-warning btn-action">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if clients.has_other_pages %}
+                <div class="card-footer bg-white border-0">
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center mb-0">
+                            {% if clients.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1{% if request.GET.manager %}&manager={{ request.GET.manager }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.source %}&source={{ request.GET.source }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">First</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ clients.previous_page_number }}{% if request.GET.manager %}&manager={{ request.GET.manager }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.source %}&source={{ request.GET.source }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">Previous</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">First</span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link">Previous</span>
+                                </li>
+                            {% endif %}
+                            
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Page {{ clients.number }} of {{ clients.paginator.num_pages }}
+                                </span>
+                            </li>
+                            
+                            {% if clients.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ clients.next_page_number }}{% if request.GET.manager %}&manager={{ request.GET.manager }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.source %}&source={{ request.GET.source }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">Next</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ clients.paginator.num_pages }}{% if request.GET.manager %}&manager={{ request.GET.manager }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.source %}&source={{ request.GET.source }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">Last</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Next</span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link">Last</span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">👥</div>
+                <h4>No Clients Found</h4>
+                <p class="text-muted">Try changing filters or creating a new client</p>
+                {% if user.is_authenticated and user.profile and user.profile.role == 'admin' or user.profile.role == 'manager' %}
+                    <a href="{% url 'crm:client_create' %}" class="btn btn-primary mt-3">
+                        <i class="bi bi-plus-circle"></i> Create First Client
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

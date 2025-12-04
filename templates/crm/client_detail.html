@@ -1,0 +1,288 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ client.name }} - CRM System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .info-card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+    
+    .info-card:hover {
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .info-item {
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .info-item:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.25rem;
+    }
+    
+    .info-value {
+        color: #212529;
+    }
+    
+    .status-badge-large {
+        padding: 10px 20px;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 1rem;
+        display: inline-block;
+    }
+    
+    .action-btn {
+        border-radius: 10px;
+        padding: 0.5rem 1.5rem;
+        transition: all 0.2s ease;
+    }
+    
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    
+    .list-item {
+        border-left: 4px solid #667eea;
+        transition: all 0.2s ease;
+        margin-bottom: 0.5rem;
+        border-radius: 8px;
+    }
+    
+    .list-item:hover {
+        background-color: #f8f9fa;
+        border-left-width: 6px;
+        transform: translateX(5px);
+    }
+    
+    .activity-item {
+        padding: 1rem;
+        border-left: 4px solid #28a745;
+        margin-bottom: 0.75rem;
+        border-radius: 8px;
+        background: #f8f9fa;
+        transition: all 0.2s ease;
+    }
+    
+    .activity-item:hover {
+        background-color: #e9ecef;
+        border-left-width: 6px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="mb-2">{{ client.name }}</h1>
+            <p class="mb-0 opacity-75">
+                {% if client.company %}{{ client.company }} • {% endif %}
+                {% if client.status == 'new' %}
+                    <span class="status-badge-large bg-primary text-white">{{ client.get_status_display }}</span>
+                {% elif client.status == 'in_progress' %}
+                    <span class="status-badge-large bg-info text-white">{{ client.get_status_display }}</span>
+                {% elif client.status == 'success' %}
+                    <span class="status-badge-large bg-success text-white">{{ client.get_status_display }}</span>
+                {% else %}
+                    <span class="status-badge-large bg-danger text-white">{{ client.get_status_display }}</span>
+                {% endif %}
+            </p>
+        </div>
+        {% if user.is_authenticated and user.profile and user.profile.role == 'admin' or user.profile.role == 'manager' %}
+            <a href="{% url 'crm:client_edit' client.pk %}" class="btn btn-light btn-lg action-btn">
+                <i class="bi bi-pencil"></i> Edit
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card info-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">📋 Client Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="info-item">
+                    <div class="info-label">Name</div>
+                    <div class="info-value">{{ client.name }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Company</div>
+                    <div class="info-value">{{ client.company|default:"—" }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Email</div>
+                    <div class="info-value">
+                        {% if client.email %}
+                            <a href="mailto:{{ client.email }}" class="text-decoration-none">{{ client.email }}</a>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Phone</div>
+                    <div class="info-value">
+                        {% if client.phone %}
+                            <a href="tel:{{ client.phone }}" class="text-decoration-none">{{ client.phone }}</a>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Source</div>
+                    <div class="info-value">
+                        <span class="badge bg-secondary">{{ client.get_source_display }}</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Manager</div>
+                    <div class="info-value">{{ client.manager.get_full_name|default:client.manager.username|default:"Not assigned" }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Created</div>
+                    <div class="info-value">{{ client.created_at|date:"d.m.Y H:i" }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card info-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">💼 Deals</h5>
+            </div>
+            <div class="card-body">
+                {% if deals %}
+                    <div class="list-group list-group-flush">
+                        {% for deal in deals %}
+                            <a href="{% url 'crm:deal_detail' deal.pk %}" class="list-group-item list-item text-decoration-none">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1 fw-semibold">{{ deal.title }}</h6>
+                                        <small class="text-muted">{{ deal.get_stage_display }}</small>
+                                    </div>
+                                    <span class="badge bg-primary">${{ deal.amount|floatformat:0 }}</span>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">No deals</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card info-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">➕ Add Activity</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" data-validate-form novalidate>
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ activity_form.activity_type.label }}</label>
+                        {{ activity_form.activity_type }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ activity_form.action.label }}</label>
+                        {{ activity_form.action }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ activity_form.notes.label }}</label>
+                        {{ activity_form.notes }}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 action-btn">
+                        <i class="bi bi-plus-circle"></i> Add Activity
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card info-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">✅ Tasks</h5>
+            </div>
+            <div class="card-body">
+                {% if tasks %}
+                    <div class="list-group list-group-flush">
+                        {% for task in tasks %}
+                            <div class="list-group-item list-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1 fw-semibold">{{ task.title }}</h6>
+                                        <small class="text-muted">
+                                            📆 {{ task.due_date|date:"d.m.Y" }}
+                                            {% if task.completed %}
+                                                <span class="badge bg-success ms-2">Completed</span>
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">No tasks</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card info-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">📜 Activity History</h5>
+            </div>
+            <div class="card-body">
+                {% if activities %}
+                    {% for activity in activities %}
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <strong class="text-primary">{{ activity.get_activity_type_display }}</strong>
+                                    <p class="mb-1 mt-1">{{ activity.action }}</p>
+                                    {% if activity.notes %}
+                                        <small class="text-muted">{{ activity.notes }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <small class="text-muted">
+                                <i class="bi bi-clock"></i> {{ activity.timestamp|date:"d.m.Y H:i" }}
+                                {% if activity.user %}
+                                    • {{ activity.user.get_full_name|default:activity.user.username }}
+                                {% endif %}
+                            </small>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">No activity history</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

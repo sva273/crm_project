@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Deals - CRM System{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/dragula@3.7.3/dist/dragula.min.css" rel="stylesheet">
+<style>
+    .page-header {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .kanban-column {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1rem;
+        min-height: 500px;
+        transition: all 0.3s ease;
+    }
+    
+    .kanban-column:hover {
+        background: #e9ecef;
+    }
+    
+    .kanban-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+        text-align: center;
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .deal-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+        cursor: move;
+        border-left: 4px solid #667eea;
+    }
+    
+    .deal-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        border-left-width: 6px;
+    }
+    
+    .deal-amount {
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #28a745;
+    }
+    
+    .empty-column {
+        text-align: center;
+        padding: 2rem;
+        color: #6c757d;
+        opacity: 0.5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="mb-2">💼 Deals Kanban Board</h1>
+            <p class="mb-0 opacity-75">Deal management by stages</p>
+        </div>
+        {% if user.is_authenticated and user.profile and user.profile.role == 'admin' or user.profile.role == 'manager' %}
+            <a href="{% url 'crm:deal_create' %}" class="btn btn-light btn-lg">
+                <i class="bi bi-plus-circle"></i> Create Deal
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+{% csrf_token %}
+<div class="row g-3">
+    {% for stage_key, stage_data in deals_by_stage.items %}
+        <div class="col-md-2">
+            <div class="kanban-column" data-stage="{{ stage_key }}">
+                <div class="kanban-header">
+                    {{ stage_data.name }}
+                    <span class="badge bg-light text-dark ms-2">{{ stage_data.deals.count }}</span>
+                </div>
+                <div class="deals-container">
+                    {% for deal in stage_data.deals %}
+                        <div class="deal-card" data-deal-id="{{ deal.pk }}">
+                            <h6 class="mb-2 fw-semibold">{{ deal.title }}</h6>
+                            <p class="small text-muted mb-2">
+                                <i class="bi bi-person"></i> {{ deal.client.name }}
+                            </p>
+                            <p class="deal-amount mb-2">${{ deal.amount|floatformat:0 }}</p>
+                            {% if deal.close_date %}
+                                <p class="small mb-2">
+                                    <i class="bi bi-calendar"></i> {{ deal.close_date|date:"d.m.Y" }}
+                                </p>
+                            {% endif %}
+                            <a href="{% url 'crm:deal_detail' deal.pk %}" class="btn btn-sm btn-info w-100">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </div>
+                    {% empty %}
+                        <div class="empty-column">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                            <p class="mt-2 mb-0">No deals</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/dragula@3.7.3/dist/dragula.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const containers = Array.from(document.querySelectorAll('.deals-container'));
+        
+        if (containers.length > 0) {
+            const drake = dragula(containers, {
+                revertOnSpill: true
+            });
+            
+            drake.on('drop', function(el, target, source, sibling) {
+                const dealId = el.dataset.dealId;
+                const newStage = target.closest('.kanban-column').dataset.stage;
+                
+                // Get CSRF token
+                const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                                 getCookie('csrftoken');
+                
+                // Send AJAX request to update stage
+                fetch(`/deals/${dealId}/update-stage/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: `stage=${newStage}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) {
+                        // Return card back on error
+                        source.appendChild(el);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    source.appendChild(el);
+                });
+            });
+        }
+        
+        // Function to get CSRF token from cookies
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    });
+</script>
+{% endblock %}

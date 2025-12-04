@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ deal.title }} - CRM System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .info-card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+    
+    .info-card:hover {
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .amount-display {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #28a745;
+        text-align: center;
+        padding: 1rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 15px;
+    }
+    
+    .stage-badge {
+        padding: 12px 24px;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        display: inline-block;
+    }
+    
+    .list-item {
+        border-left: 4px solid #4facfe;
+        transition: all 0.2s ease;
+        margin-bottom: 0.5rem;
+        border-radius: 8px;
+    }
+    
+    .list-item:hover {
+        background-color: #f8f9fa;
+        border-left-width: 6px;
+        transform: translateX(5px);
+    }
+    
+    .activity-item {
+        padding: 1rem;
+        border-left: 4px solid #28a745;
+        margin-bottom: 0.75rem;
+        border-radius: 8px;
+        background: #f8f9fa;
+        transition: all 0.2s ease;
+    }
+    
+    .activity-item:hover {
+        background-color: #e9ecef;
+        border-left-width: 6px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="mb-2">{{ deal.title }}</h1>
+            <p class="mb-0 opacity-75">
+                Client: <a href="{% url 'crm:client_detail' deal.client.pk %}" class="text-white text-decoration-underline">{{ deal.client.name }}</a>
+            </p>
+        </div>
+        <div class="text-end">
+            <div class="amount-display bg-white text-success mb-2">
+                ${{ deal.amount|floatformat:0 }}
+            </div>
+            <span class="stage-badge bg-info text-white">{{ deal.get_stage_display }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card info-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">📋 Deal Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Client</label>
+                            <p class="mb-0">
+                                <a href="{% url 'crm:client_detail' deal.client.pk %}" class="text-decoration-none">
+                                    {{ deal.client.name }}
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Manager</label>
+                            <p class="mb-0">{{ deal.manager.get_full_name|default:deal.manager.username|default:"Not assigned" }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Close Date</label>
+                            <p class="mb-0">{{ deal.close_date|date:"d.m.Y"|default:"Not specified" }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Created</label>
+                            <p class="mb-0">{{ deal.created_at|date:"d.m.Y H:i" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card info-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">✅ Tasks</h5>
+            </div>
+            <div class="card-body">
+                {% if tasks %}
+                    <div class="list-group list-group-flush">
+                        {% for task in tasks %}
+                            <a href="{% url 'crm:task_detail' task.pk %}" class="list-group-item list-item text-decoration-none">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1 fw-semibold">{{ task.title }}</h6>
+                                        <small class="text-muted">
+                                            📆 {{ task.due_date|date:"d.m.Y" }}
+                                            {% if task.completed %}
+                                                <span class="badge bg-success ms-2">Completed</span>
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">No tasks</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card info-card">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold">📜 Activity History</h5>
+            </div>
+            <div class="card-body">
+                {% if activities %}
+                    {% for activity in activities %}
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <strong class="text-primary">{{ activity.get_activity_type_display }}</strong>
+                                    <p class="mb-1 mt-1">{{ activity.action }}</p>
+                                    {% if activity.notes %}
+                                        <small class="text-muted">{{ activity.notes }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <small class="text-muted">
+                                <i class="bi bi-clock"></i> {{ activity.timestamp|date:"d.m.Y H:i" }}
+                                {% if activity.user %}
+                                    • {{ activity.user.get_full_name|default:activity.user.username }}
+                                {% endif %}
+                            </small>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">No activity history</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
